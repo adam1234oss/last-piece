@@ -3,11 +3,14 @@ const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
 function readImage(c){return c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height)}
 function maskAt({width:w,height:h,data},x,y,threshold){
   const n=w*h, seen=new Uint8Array(n), queue=new Int32Array(n), bit=new Uint8Array(n);
-  const seed=Math.floor(y)*w+Math.floor(x);
+  const sx=Math.floor(x),sy=Math.floor(y);
+  if(sx<0||sx>=w||sy<0||sy>=h)return bit;
   let R=0,G=0,B=0,s=0,head=0,tail=0;
-  for(let i=-2;i<=2;i++) for(let j=-2;j<=2;j++){
-    const p=(seed+i*w+j)*4;if(p<0||p>=n*4)continue;
-    R+=data[p];G+=data[p+1];B+=data[p+2];s++;
+  for(let row=Math.max(0,sy-2);row<=Math.min(h-1,sy+2);row++){
+    for(let col=Math.max(0,sx-2);col<=Math.min(w-1,sx+2);col++){
+      const p=(row*w+col)*4;
+      R+=data[p];G+=data[p+1];B+=data[p+2];s++;
+    }
   }
   R/=s;G/=s;B/=s;
   function consider(p){
@@ -17,7 +20,7 @@ function maskAt({width:w,height:h,data},x,y,threshold){
       bit[p]=1;queue[tail++]=p;
     }
   }
-  consider(seed);
+  consider(sy*w+sx);
   while(head<tail){
     const j=queue[head++],k=j%w;
     if(k>0)consider(j-1); if(k<w-1)consider(j+1);

@@ -223,6 +223,7 @@ function initPhoto(canvas,demo=false){
 function go(n){
   if(!photo||n===2&&!gap||n===3&&(!gap||!match||!coversGap(lid,gap,match)))return;
   if(liveWorker||!$('busy').hidden)clearArt();
+  else if(n!==step)job++; // Invalidate pending photo decodes without clearing a finished match.
   step=n;pinMode=0;drag=null;stopMotion();resetView();
   show('shapePanel',n===1);show('artPanel',n===2);show('pinPanel',false);show('printPanel',n===3);
   show('zoomTools',n!==3);show('compare',n===2&&!!match);show('stageTip',n!==3);work.style.cursor=n===3?'default':'crosshair';
@@ -264,9 +265,13 @@ async function loadPhoto(file){
 }
 for(const id of ['photoFile','lidFile'])$(id).onchange=async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
-  const start=job;
-  try{const img=await loadPhoto(file);if(start!==job)return;if(id==='photoFile')initPhoto(img);else startMatch(img)}
-  catch(err){toast(err.message)}
+  const start=++job;
+  try{
+    const img=await loadPhoto(file);
+    if(start!==job)return;
+    if(id==='photoFile')initPhoto(img);
+    else startMatch(img);
+  }catch(err){if(start===job)toast(err.message)}
 };
 // Align the lid in a local worker where supported. File URLs need no server.
 async function autoMatch(){
