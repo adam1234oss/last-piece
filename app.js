@@ -11,17 +11,14 @@ function toast(text){
   say('toast',text);show('toast');clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>show('toast',false),4200);
 }
-const sampleArt=new Image();let sample;
+const sampleArt=new Image();let sample,railway;
 sampleArt.onload=()=>{
   sample=boardFrom(sampleArt);
-  document.querySelector('#lidExample canvas').getContext('2d').drawImage(sample.lid,0,0,540,360);$('puzzle').append(sample.puzzle);const tile=makeCanvas(384,384);tile.getContext('2d').drawImage(sample.piece,-600,-320);$('loose').append(tile);
-  $('board').disabled=false;
+  document.querySelector('#lidExample canvas').getContext('2d').drawImage(sample.lid,0,0,540,360);
+  railway=createRailway(sampleArt,sample);
+  mountRailway(railway,document.querySelector('.display'));
 };
 sampleArt.src=crossing;
-on('board',()=>{
-  const put=$('board').getAttribute('aria-pressed')!=='true';press($('board'),put);
-  $('board').setAttribute('aria-label',put?'Lift the piece out':'Fit the loose piece into the sample puzzle');
-});
 on('guide',()=>$('tips').showModal());
 all('[data-close]').forEach(el=>el.onclick=()=>el.closest('dialog').close());
 
@@ -214,6 +211,7 @@ for(const id of ['edge','tol']){
 $('size').oninput=updateRange;
 all('[data-brush]').forEach(el=>el.onclick=()=>setTool(el.dataset.brush));
 function initPhoto(canvas,demo=false){
+  $('cardNote').value=$('cardNote').defaultValue;
   clearArt();photo=canvas;pixels=readImage(photo);usesSample=demo;
   gap=bits=seed=null;historyStack=[];$('edge').value=demo?2:1;$('tol').value=52;
   $('length').value=demo?'38':'';$('unit').value='1';$('unit').dataset.last='1';
@@ -244,6 +242,7 @@ on('start',()=>$('photoFile').click());on('replace',()=>$('photoFile').click());
 function askExit(){if(step&& !usesSample)$('confirm').showModal();else restart()}
 on('home',askExit);on('exit',askExit);on('restart',restart);
 function restart(){
+  $('cardNote').value=$('cardNote').defaultValue;
   $('confirm').close();clearArt();step=0;bits=gap=photo=pixels=seed=null;historyStack=[];
   $('thumb').getContext('2d').clearRect(0,0,120,82);
   ctx.clearRect(0,0,work.width,work.height);show('studio',false);show('exit',false);show('landing');document.body.classList.remove('editing');
@@ -466,3 +465,23 @@ work.addEventListener('keydown',e=>{
   cross={x:clamp(cross.x+dx*k,0,src.width-1),y:clamp(cross.y+dy*k,0,src.height-1)};
   if(!arrows[key])selectAt(cross);paint();
 });
+
+
+let card,cardData;
+function writtenNote(){return $('cardNote').value.trim()||$('cardNote').defaultValue}
+on('makeCard',()=>{
+  if(step!==3||!patch)return;
+  const example=usesSample&&Math.hypot(gap.cx-791.5,gap.cy-489.5)<7&&Math.abs(gap.w-275)<12&&Math.abs(gap.h-257)<12;
+  cardData=postcardData(photo,gap,patch,example,gold,writtenNote());
+  $('cardPreview').innerHTML=cardFace;
+  $('post').showModal();
+  card=playPostcard($('cardPreview'),cardData,example?railway:null,example?sample:null);
+});
+$('cardNote').oninput=()=>card?.update(writtenNote());
+on('playCard',()=>card?.play());
+on('saveCard',()=>{
+  if(!cardData)return;
+  card.update(writtenNote());
+  saveBlob(postcardFile(cardData),'Last-Piece-Postcard.html');
+});
+$('post').onclose=()=>{card?.stop();card=cardData=null;$('cardPreview').replaceChildren()};

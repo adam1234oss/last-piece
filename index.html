@@ -49,11 +49,27 @@
       </div>
     </div>
     <div class="display">
-      <button class="board" id="board" aria-label="Fit the loose piece into the sample puzzle" aria-pressed="false" disabled>
-        <span class="puzzle" id="puzzle"></span>
-        <span class="loose" id="loose"></span>
-        <svg class="rays" viewBox="0 0 68 50" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="m8 30 2-19m14 21L40 9m-5 34 21-7"/></svg>
+      <button class="board" id="board" aria-label="Fit the piece to start the train" aria-pressed="false" disabled>
+        <canvas width="888" height="632" aria-hidden="true"></canvas><span aria-hidden="true" class="handle"></span>
       </button>
+      <div class="rail" role="group" aria-label="Autumn Crossing animation">
+        <button id="railPlay" aria-label="Play the crossing">
+          <svg viewBox="0 0 24 24"><path class="stop" d="M8 6V18M16 6V18" stroke-width="4"/><path class="go" d="M7 4L20 12 7 20Z" fill="currentColor"/></svg>
+        </button>
+        <span id="railText">Drag or tap the piece</span>
+        <div class="track">
+          <input type="range" min="0" max="1000" value="0" step="1" aria-label="Scrub the train journey" id="railTime">
+          <svg class="coach" viewBox="0 0 52 26" aria-hidden="true">
+            <g fill="#152e2e"><circle cx="13" cy="21" r="4"/><circle cx="40" cy="21" r="4"/><rect x="8" y="1" width="36" height="8" rx="3"/></g>
+            <path d="M3 21V9Q3 4 9 4H42Q48 4 49 14V21Z" fill="#e64b20" stroke="#142e2d" stroke-width="2"/>
+            <path fill="#ffeaaf" d="M4 9H46L48 15H4Z"/><path stroke="#18312c" stroke-width="2.3" d="M10 8V16M17 8V16M24 8V16M31 8V16M38 8V16"/><circle cx="45" cy="18" r="2" fill="#ffeba6"/>
+          </svg>
+        </div>
+        <div class="modes">
+          <button id="byDay" aria-label="Replay with the picture piece in daylight" title="Day train" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4" fill="currentColor"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></svg></button>
+          <button id="byNight" aria-label="Replay with the gold piece at night" title="Night train" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M10 3a9.4 9.4 0 1 0 11 11A8 8 0 0 1 10 3Z"/><path d="M17 2v6M14 5h6" stroke-width="1.6"/></svg></button>
+        </div>
+      </div>
     </div>
   </section>
   <section class="steps" aria-label="How it works">
@@ -163,6 +179,7 @@
         <button class="primary wide" id="pdf"><svg><use href="#i-download"/></svg>Download PDF</button>
         <button class="secondary wide" id="png"><svg><use href="#i-download"/></svg>Save piece as PNG</button>
         <p class="fine">Print the PDF at 100%. Check the 50 mm bar, then test the paper outline before gluing it to card.</p>
+        <button class="secondary wide" id="makeCard"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M3 6l9 7 9-7"/></svg>Make a playable postcard</button>
         <button class="clean centered" id="back2"><svg><use href="#i-left"/></svg>Edit artwork</button>
       </section>
     </aside>
@@ -170,6 +187,18 @@
 </main>
 <footer class="wrap"><span>Last Piece &nbsp; · &nbsp; A jigsaw repair studio</span><span><svg><use href="#i-lock"/></svg>Works offline &nbsp; · &nbsp; No photo uploads</span></footer>
 <input type="file" id="photoFile" accept="image/*" hidden><input type="file" id="lidFile" accept="image/*" hidden>
+<dialog id="post" aria-labelledby="postTitle">
+  <button class="x" aria-label="Close" data-close><svg><use href="#i-close"/></svg></button>
+  <div class="eyebrow" id="postTitle"><span></span>Playable postcard</div>
+  <div id="cardPreview"></div>
+  <label for="cardNote">Your note</label>
+  <input type="text" id="cardNote" maxlength="110" value="My favorite part was doing this with you." autocomplete="off">
+  <div class="cardActions">
+    <button class="textBtn" id="playCard"><svg><use href="#i-play"/></svg>Preview</button>
+    <button class="primary" id="saveCard"><svg><use href="#i-download"/></svg>Save postcard</button>
+  </div>
+  <p class="fine">An offline HTML file with the picture shown here, the piece and your note. Open it in a browser. Anyone with the file can read the note.</p>
+</dialog>
 <dialog id="tips"><button class="x" aria-label="Close" data-close><svg><use href="#i-close"/></svg></button>
   <div class="eyebrow"><span></span>Photo tips</div><h2>Set up a good match</h2>
   <ol>
@@ -184,6 +213,6 @@
 <dialog id="confirm"><h2>Start over?</h2><p>Your current outline and photo edits will be cleared. Your original photos and saved files stay where they are.</p><div class="actions"><button class="primary" id="restart">Start over</button><button class="textBtn" data-close>Keep editing</button></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="assets/crossing.js"></script><script src="board.js"></script>
-<script src="shape.js"></script><script src="match.js"></script><script src="print.js"></script><script src="app.js"></script>
+<script src="shape.js"></script><script src="match.js"></script><script src="print.js"></script><script src="crossing.js"></script><script src="player.js"></script><script src="postcard.js"></script><script src="app.js"></script>
 </body>
 </html>
