@@ -1,52 +1,54 @@
-# Last Piece
+# Last Piece — Jigsaw repair studio
 
-**One piece short?** Last Piece turns a photo of the gap and a photo of the box into a paper repair. It works in your browser and keeps the photos on your device.
+**[Open the live app](https://adam1234oss.github.io/last-piece/)** · Free, runs entirely in your browser, and your photos never leave your device.
 
-![Last Piece with a missing piece in a red train on a Japanese mountain railway](preview.png)
+![Last Piece](preview.png)
 
-## Try it
+Missing a jigsaw piece? Photograph the gap and the picture on the puzzle box. Last Piece traces the hole, finds the missing artwork on the box, and builds a printable replacement sheet measured to your ruler. No box? Give it a gold finish — or save the last move for someone else inside a playable postcard.
 
-Open **index.html** in a modern browser. Fit the loose piece by dragging or tapping it. Each of the 35 pieces turns over, starting at the repair. Tap the moon to use the gold piece and see the night train. Drag the tiny carriage under the picture to wind the journey backward or forward. Tap the moving landscape to take the piece out again.
+## What you can do
 
-With a keyboard, Tab to the picture and press Enter or Space. Arrow keys move the timeline. The player starts paused when your system requests reduced motion. Play starts it explicitly.
+- **Trace the gap:** tap inside the hole to flood-fill the opening, tune color tolerance and edge offset, or draw and erase with a brush. Add, undo, clear, zoom and pan are built in.
+- **Match the box art:** local pyramid template matching runs in a Web Worker (with a main-thread fallback). Fine-tune scale and rotation by dragging, compare with a ghost overlay, or align two landmark points by hand.
+- **Preview before you print:** switch the Print stage between **Piece** (cut preview), **Print sheet** (a live preview drawn from the exact same layout math as the PDF) and **In place** (the piece placed back in your puzzle photo, with a Show gap toggle).
+- **Print to size:** enter the gap width in mm or inches and choose US Letter or A4. The PDF includes three sizes (98%, 100%, 102%), a paper test outline, patch dimensions and a **50 mm calibration ruler**. Geometry is always computed in millimeters, so changing display units never changes print scale.
+- **Gold paper & moving railway:** gold repairs unlock a moonlit night train with lanterns. The sample board on the home page is interactive — drag or tap the last piece to start the crossing.
+- **Playable postcards:** write a greeting, a note and your name. A self-contained offline HTML file is exported with a custom postage stamp and postmark. Whoever receives it taps the picture to fit the piece and reveal your message.
+- **Easy photo import:** pick a photo, drop an image anywhere on the page, or paste with ⌘V / Ctrl+V.
 
-To work through a repair, choose **Try the sample**, tap the missing piece, choose **Choose artwork**, then **Match sample box**. Check the fit and download the print sheet. **Use gold paper** makes a decorative replacement if the original art is unavailable.
+## Privacy
 
-## Repair your own puzzle
+Everything happens locally in your browser: photo decoding, outline tracing, template matching, postcard rendering and PDF generation. There is no server, no analytics and no network upload. Reloading the page clears the editor.
 
-1. Slip plain contrasting paper under one enclosed gap. Photograph it from directly above with two or three pieces visible on each side. Keep your phone parallel to the table.
-2. Choose **Use my photo**. Tap inside the hole. Check every tab. Adjust color tolerance and edge size, or use Add and Erase. Zoom in for detail.
-3. Photograph the corresponding part of the lid or poster. Keep it upright and include the area around the gap. Choose **Choose box photo**. Drag, resize or turn the recovered image. If necessary, select **Align with two points** and mark the same two landmarks in order on each picture.
-4. Measure the horizontal width across the entire gap, including tabs. Enter that width in millimeters or inches. Choose Letter or A4. Each side can measure 3 to 78 mm (about 0.12 to 3.07 in). Changing the unit updates the summary and sheet labels while preserving the measured size.
-5. Print the PDF at **100% / actual size**. Verify the printed 50 mm ruler. Test the outline first, then pick the best of the measured, 2% smaller and 2% larger patches. Glue the paper to card of matching thickness and trim it once dry.
+## Built with
 
-The PNG is a transparent image for editing. Use the PDF to preserve the measured paper size.
+Plain HTML, CSS and JavaScript with Canvas 2D — no frameworks, no bundler and no runtime dependencies. Fonts are bundled locally (Fraunces and DM Sans, SIL Open Font License). You can also open `index.html` directly from your disk as a local file and it works offline.
 
-## Give someone the last move
+## Running locally
 
-On the print screen, choose **Make a playable postcard**. Type a note, select **Preview** and then **Save postcard**. Open the downloaded HTML file in a browser. Tapping the picture fits the piece and reveals the note. Tap again to replay.
+Open `index.html` directly in a modern browser, or serve this folder on port 8000 with Python:
 
-The railway sample plays a day or night crossing. Your own repair uses the visible area around the gap, your actual cutout and a burst of confetti. Check the picture before you share the file. The recipient gets the pixels shown in the preview and the note as plain text. The card works offline. Some mail clients block HTML attachments.
+```sh
+python3 -m http.server 8000
+```
 
-## What it can and cannot infer
+## Tests
 
-The photo of the gap supplies the shape. A connected-color selection, edge cleanup and vector tracing create the outline. A local search compares the surrounding pixels against the box at different positions, sizes and rotations. The sample uses a digitally prepared puzzle and a rotated, rescaled copy of the illustration. There is no pre-entered match.
+Browser regression checks for Chrome via the DevTools Protocol live in the project's `production/` scripts and cover:
 
-The match is an estimate. Repeated patterns, flat colors, different crops, glare and oblique photos can lead to a wrong match. A second pair of points helps with rotation and scaling. It cannot undo strong perspective distortion. Use the print outline to check real-world fit. A missing edge piece, multiple adjacent gaps and irregular viewing angles are outside the intended use.
+- Photo tracing, brush edits, undo, auto matching, two-point alignment and gold finish
+- PDF page boxes, embedded artwork dimensions (mm and inch labels), and the 50 mm ruler
+- Desktop and phone layouts, touch drift tolerance, timeline scrubbing, reduced motion and keyboard controls
+- Postcard customization (greeting, note and signature), offline replay and markup-injection safety
 
-## Run or publish
+Physical printing and fit on a real puzzle still need a paper test on your own printer. Always verify the 50 mm calibration bar and try the paper outline before gluing card.
 
-No package install, network service, API key, analytics or build step is required. Keep the files together. The sample image, DM Sans and Fraunces are included locally. On GitHub Pages deploy the main branch at the repository root. See [GitHub’s instructions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+## Credits & model notes
 
-- **app.js** runs the editor, local worker and photo controls.
-- **shape.js** selects and traces the gap.
-- **match.js** finds a translation, scale and rotation from nearby pixels.
-- **print.js** generates the transparent piece, gold pattern and measured print sheet.
-- **board.js** draws the sample jigsaw over the intact illustration.
-- **crossing.js** draws the hillside, rolling stock, birds, lanterns, river highlights and falling leaves on a shared clock.
-- **player.js** handles the animation, dragging, keyboard and timeline.
-- **postcard.js** renders the note and builds a self-contained interactive card.
+- Sample illustration **Autumn Crossing**: original woodblock-style artwork generated for this project; the train, water, birds, leaves, night lighting and lanterns are animated in original Canvas 2D code.
+- Base application and railway animation: built with **GPT-6.3 Astra** (Codex).
+- Finishing-touch revamp (live print-sheet preview, in-place check, postcard stamp/greeting/signature, drag-and-drop and paste import, launch polish) and release packaging: built with **Kimi K3.2 Flash** for the Kimi Flash Challenge (`#KimiFlash`).
 
-## Credits
+## License
 
-Built with GPT-6.3 Astra. The original demo illustration, *Autumn Crossing*, was made with OpenAI image generation. The motion, lighting and night scene use browser canvas drawing code. DM Sans and Fraunces are bundled under the SIL Open Font License. Their license texts are in the assets folder.
+MIT License for the code — see [LICENSE](LICENSE). Font licenses for Fraunces and DM Sans (SIL Open Font License 1.1) are in `assets/`.

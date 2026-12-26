@@ -1,32 +1,69 @@
 'use strict';
 // The same small player runs in the editor and inside the downloaded postcard.
 // A personal card carries the rendered view and the cutout, never the lid.
+// A small woodblock postage stamp with punched perforations and an ink postmark.
+const stampHoles=(()=>{
+  let d='M0 0H92V108H0Z';
+  const hole=(cx,cy)=>`M${(cx-2.8).toFixed(2)} ${cy}a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0Z`;
+  for(let x=4.5;x<92;x+=8.7)d+=hole(x,0)+hole(x,108);
+  for(let y=4.5;y<108;y+=8.7)d+=hole(0,y)+hole(92,y);
+  return d;
+})();
+const stampSVG=`<svg viewBox="0 0 92 108" aria-hidden="true">
+  <path d="${stampHoles}" fill="#fbf5e6" fill-rule="evenodd" stroke="#e2d6bc" stroke-width=".5"/>
+  <rect x="8" y="8" width="76" height="92" rx="1.5" fill="#f6ecd8" stroke="#bf4a2e" stroke-width="1.3"/>
+  <path d="M13 13h66v62H13z" fill="#a7cfc9"/>
+  <circle cx="63" cy="28" r="8" fill="#e88a2e"/>
+  <path d="M13 63 34 35l17 21 14-16 14 23z" fill="#2c6268"/>
+  <path d="m34 35-6 9 5-2 3 3 4-4z" fill="#fffaf0"/>
+  <path d="M13 61h66v14H13z" fill="#b86b46"/>
+  <path d="M19 75v-3.5a6 6 0 0 1 12 0V75zm22 0v-3.5a6 6 0 0 1 12 0V75zm22 0v-3.5a6 6 0 0 1 12 0V75z" fill="#6f9f9c"/>
+  <rect x="19" y="52" width="45" height="9" rx="1.5" fill="#dc4322"/>
+  <rect x="16" y="49.5" width="50" height="3.2" rx="1" fill="#173e3b"/>
+  <path d="M56 49v-6h5v6z" fill="#173e3b"/><circle cx="64" cy="41" r="3" fill="#fffaf0" opacity=".8"/><circle cx="70" cy="38" r="2.2" fill="#fffaf0" opacity=".65"/>
+  <g fill="#ffe59c"><rect x="22" y="54" width="6" height="4.5" rx=".8"/><rect x="31" y="54" width="6" height="4.5" rx=".8"/><rect x="40" y="54" width="6" height="4.5" rx=".8"/><rect x="49" y="54" width="6" height="4.5" rx=".8"/></g>
+  <g fill="#173e3b"><circle cx="25" cy="61.5" r="2.3"/><circle cx="37" cy="61.5" r="2.3"/><circle cx="49" cy="61.5" r="2.3"/><circle cx="59" cy="61.5" r="2.3"/></g>
+  <text x="46" y="88.5" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="8.2" letter-spacing=".8" fill="#a33820">LAST PIECE</text>
+  <g transform="translate(26 25) rotate(-13)" opacity=".33" fill="none" stroke="#1e3d3b" stroke-width="1.35">
+    <circle r="18.5"/><circle r="14" stroke-width=".9"/>
+    <path d="M12 -6q5 -3 10 0t10 0 10 0 10 0M12 0q5 -3 10 0t10 0 10 0 10 0M12 6q5 -3 10 0t10 0 10 0 10 0" stroke-width="1.5"/>
+  </g>
+</svg>`;
 const cardFace=`
 <style>
 .letter{box-sizing:border-box;padding:7px;border-radius:7px;background:repeating-linear-gradient(122deg,#cd452a 0 14px,#fff8e6 14px 26px,#20464b 26px 40px,#fff8e6 40px 52px);box-shadow:0 2px 1px #875a362e,0 6px 23px #593c2417;container-type:inline-size}
-.letter article{background:#fffaf0;padding:3.6% 4.6% 4%;text-align:center;color:#162f2f;position:relative;overflow:hidden}
-.letter .mail{display:flex;align-items:center;justify-content:space-between;font:700 clamp(9px,1.95cqw,14px) system-ui;letter-spacing:.19em;text-transform:uppercase;color:#ae3922}
-.letter .mail:after{content:'';width:50%;border-top:1px dashed #b8b29b;order:0}
-.letter .mail svg{order:1;width:13%;height:auto}
-.letter .greeting{font:700 clamp(18px,5.9cqw,44px)/1.15 Georgia,serif;letter-spacing:-.046em;margin:2.6% 0 4%}
+.letter article{background:#fffaf0;padding:3.4% 4.6% 4%;text-align:center;color:#162f2f;position:relative;overflow:hidden}
+.letter .top{display:flex;align-items:flex-start;gap:4%;margin-bottom:3.2%}
+.letter .mast{flex:1;min-width:0;padding-top:.6%}
+.letter .mail{display:flex;align-items:center;gap:12px;text-align:left;font:700 clamp(9px,1.85cqw,13px) system-ui;letter-spacing:.2em;text-transform:uppercase;color:#ae3922}
+.letter .mail:after{content:'';flex:1;border-top:1px dashed #b8b29b}
+.letter .greeting{font:700 clamp(17px,4.85cqw,36px)/1.14 Georgia,serif;letter-spacing:-.04em;margin:5.5% 0 0;text-align:left;overflow-wrap:anywhere}
+.letter .postage{flex:none;width:clamp(54px,13.8cqw,88px);transform:rotate(3.5deg);margin-top:-.5%;filter:drop-shadow(0 1.5px 1.5px rgba(72,45,18,.2))}
+.letter .postage svg{display:block;width:100%;height:auto;overflow:visible}
 .letter button{display:block;position:relative;box-sizing:border-box;width:100%;margin:0;background:#e5dcca;border:0;padding:0;box-shadow:0 2px 3px #543d2140;cursor:pointer;touch-action:manipulation}
 .letter button:focus-visible{outline:3px solid #11736a;outline-offset:3px}
 .letter canvas{display:block;width:100%;height:auto;aspect-ratio:1.5}
-.letter .signed{font:600 clamp(13px,3.2cqw,22px)/1.3 system-ui,sans-serif;color:#98351e;margin:4.4% 0 .5%;overflow-wrap:anywhere;white-space:pre-wrap}
-.letter .revealed{font:italic 700 clamp(17px,4.75cqw,33px)/1.2 Georgia,serif;color:#173e3b;animation:unfold .56s cubic-bezier(.16,.9,.36,1)}
+.letter .signed{font:600 clamp(13px,3.2cqw,22px)/1.3 system-ui,sans-serif;color:#98351e;margin:4.2% 0 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.letter .revealed{font:italic 700 clamp(17px,4.65cqw,32px)/1.2 Georgia,serif;color:#173e3b;animation:unfold .56s cubic-bezier(.16,.9,.36,1)}
+.letter .from{font:italic 650 clamp(12px,2.8cqw,19px)/1.3 Georgia,serif;color:#2c5450;margin:1.6% 0 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.letter .from:empty{display:none}
+.letter .from:not(:empty){animation:unfold .56s cubic-bezier(.16,.9,.36,1) .12s both}
 @keyframes unfold{from{opacity:0;transform:translateY(8px) rotate(-2deg)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.letter .revealed{animation:none}}
+@media(prefers-reduced-motion:reduce){.letter .revealed,.letter .from{animation:none}}
 </style>
 <div class="letter"><article>
-  <div class="mail">Last Piece<svg viewBox="0 0 84 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M0 5Q12 -1 24 5T48 5T72 5L83 3M0 12Q12 6 24 12T48 12T72 12L83 10M0 19Q12 13 24 19T48 19T72 19L83 17"/></svg></div>
-  <div class="greeting">I saved you the last piece.</div>
+  <div class="top">
+    <div class="mast"><div class="mail">Last Piece</div><div class="greeting">I saved you the last piece.</div></div>
+    <div class="postage">${stampSVG}</div>
+  </div>
   <button disabled aria-label="Fit the last piece"><canvas width="1344" height="896"></canvas></button>
   <div class="signed" aria-live="polite">Tap the picture to open your note</div>
+  <div class="from"></div>
 </article></div>`;
 
 function playPostcard(root,info,rail=null,board=null){
   const button=root.querySelector('.letter button'),canvas=button.querySelector('canvas');
-  const message=root.querySelector('.signed'),g=canvas.getContext('2d');
+  const message=root.querySelector('.signed'),greetingEl=root.querySelector('.greeting'),fromEl=root.querySelector('.from'),g=canvas.getContext('2d');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let done=false,opened=false,frame=0,start=0,from=null;
   const {x,y,w,h}=info;
@@ -36,11 +73,16 @@ function playPostcard(root,info,rail=null,board=null){
     g.save();g.translate(cx,cy);g.scale(s,s);g.fillStyle=color;g.fill(star);g.restore();
   }
   function label(){
+    const greet=info.greeting||'I saved you the last piece.';
+    if(greetingEl.textContent!==greet)greetingEl.textContent=greet;
     const value=opened?info.note:'Tap the picture to open your note';
     if(value!==message.textContent)message.textContent=value;
     message.classList.toggle('revealed',opened);
+    const signature=opened&&info.from?'— '+info.from:'';
+    if(fromEl.textContent!==signature)fromEl.textContent=signature;
     button.setAttribute('aria-label',opened?'Play the postcard again':'Fit the last piece');
   }
+  label();
   const unit=v=>Math.max(0,Math.min(v,1));
   function idle(t){
     const k=Math.min(1.25,282/Math.max(w,h));
@@ -116,11 +158,16 @@ function playPostcard(root,info,rail=null,board=null){
     button.disabled=false;tick(performance.now());
   }
   prepare().catch(()=>{if(!done)message.textContent='Could not load the picture. Reopen this file in a browser.'});
-  return {play,update(note){info.note=note;label()},stop(){done=true;cancelAnimationFrame(frame)}};
+  return {play,update(note,greeting,fromName){
+    if(typeof note==='string')info.note=note;
+    if(typeof greeting==='string')info.greeting=greeting;
+    if(typeof fromName==='string')info.from=fromName;
+    label();
+  },stop(){done=true;cancelAnimationFrame(frame)}};
 }
 
-function postcardData(photo,gap,patch,example,gold,note){
-  const data={gold,note,piece:patch.toDataURL(),train:example};
+function postcardData(photo,gap,patch,example,gold,note,greeting='',fromName=''){
+  const data={gold,note,greeting,from:fromName,piece:patch.toDataURL(),train:example};
   let ox=0,oy=0,k=.875;
   if(example){
     data.picture=crossing;

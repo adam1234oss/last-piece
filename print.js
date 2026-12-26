@@ -45,38 +45,32 @@ function sizeLabel(w,h,unit,separator=' × '){
   const digits=unit===1?1:3;
   return (w/unit).toFixed(digits)+separator+(h/unit).toFixed(digits)+(unit===1?' mm':' in');
 }
-// A single-page PDF. All layout lengths are in millimeters until the final conversion.
-// Both the print outline and its cutting template share the traced vector boundaries.
-function printSheet(patch,gap,mm,paper,unit=1){
-  const [W,H]=paper==='A4'?[210,297]:[215.9,279.4],pt=72/25.4;
-  const out=[],f=n=>(n*pt).toFixed(4),y=v=>f(H-v);
-  const ink='.08 .18 .19',red='.79 .22 .10',muted='.29 .35 .34',line='.74 .76 .73',fade='.97 .96 .93';
-  function rect(x,v,w,h,rgb){out.push(rgb+' rg '+f(x)+' '+y(v+h)+' '+f(w)+' '+f(h)+' re f')}
-  function txt(x,v,s,size=10,font=1,color=ink){
-    const clean=s.replace(/[()\\]/g,a=>'\\'+a);
-    out.push('BT /F'+font+' '+size+' Tf '+color+' rg '+f(x)+' '+y(v)+' Td ('+clean+') Tj ET');
-  }
-  function rule(x1,v1,x2,v2,c=line,width=.2){out.push(c+' RG '+f(width)+' w '+f(x1)+' '+y(v1)+' m '+f(x2)+' '+y(v2)+' l S')}
-  rect(0,0,W,H,'1 1 1');rect(13,12,2.5,13,red);txt(19,20,'Last Piece',26,3);txt(19,25,'JIGSAW  /  REPAIR SHEET',8,2,red);
+function pdfColor(hex){
+  const n=parseInt(hex.slice(1),16);
+  return [(n>>16)&255,(n>>8)&255,n&255].map(v=>(v/255).toFixed(3).replace(/^0/,'')).join(' ');
+}
+// One layout description feeds both the PDF and the on-screen sheet preview.
+// Every coordinate and stroke width is in millimeters measured from the page's top-left corner.
+function sheetItems(mm,gap,paper,unit=1){
+  const [W,H]=paper==='A4'?[210,297]:[215.9,279.4];
+  const ink='#142e30',red='#c9381a',muted='#4a5957',line='#bdc2ba',dark='#383838',fade='#f7f5ed';
+  const items=[];
+  const rect=(x,y,w,h,fill)=>items.push({k:'rect',x,y,w,h,fill});
+  const txt=(x,y,s,size=10,font=1,color=ink)=>items.push({k:'text',x,y,s,size,font,color});
+  const rule=(x1,y1,x2,y2,stroke=line,width=.2)=>items.push({k:'line',x1,y1,x2,y2,stroke,width});
+  rect(0,0,W,H,'#ffffff');rect(13,12,2.5,13,red);txt(19,20,'Last Piece',26,3);txt(19,25,'JIGSAW  /  REPAIR SHEET',8,2,red);
   txt(W-80,17,'PRINT AT 100%  /  ACTUAL SIZE',10,2);
   txt(W-80,23,paper+'    |    Turn off Fit to page',9,1,muted);
   rule(13,31,W-13,31,ink,.38);
   const row=(H-87)/2,col=(W-26)/2;
+  rule(W/2,34,W/2,32+row*2);rule(13,33+row,W-13,33+row);
   function placement(ix,iy,factor,label,outline=false){
     const x=13+ix*col,top=33+iy*row;
     const w=mm*factor,h=w*gap.h/gap.w,left=x+(col-w)/2,v=top+10+(row-11-h)/2;
     txt(x+3,top+6,label,9,2,ix+iy===0?red:ink);
     txt(x+col-33,top+6,sizeLabel(w,h,unit,' x '),8.5,1,muted);
-    if(!outline)out.push('q '+f(w)+' 0 0 '+f(h)+' '+f(left)+' '+y(v+h)+' cm /Art Do Q');
-    out.push((outline?ink:'.22 .22 .22')+' RG '+f(outline?.15:.085)+' w 1 j');
-    for(const poly of gap.paths){
-      for(let i=0;i<poly.length;i++){
-        const [u,r]=poly[i];out.push(f(left+(u-gap.x)*w/gap.w)+' '+y(v+(r-gap.y)*h/gap.h)+(i?' l':' m'));
-      }
-      out.push('h S');
-    }
+    items.push({k:'patch',x:left,y:v,w,h,outline,stroke:outline?ink:dark,width:outline?.15:.085,paths:gap.paths,gx:gap.x,gy:gap.y});
   }
-  rule(W/2,34,W/2,32+row*2);rule(13,33+row,W-13,33+row);
   placement(0,0,1,'01   MEASURED');placement(1,0,1,'02   OUTLINE',true);
   placement(0,1,.98,'03   SMALLER');placement(1,1,1.02,'04   LARGER');
   rule(13,H-52,W-13,H-52,ink,.38);
@@ -92,11 +86,61 @@ function printSheet(patch,gap,mm,paper,unit=1){
   for(let i=0;i<=5;i++)txt(barX+i*10-1,H-25,String(i*10),8,1,muted);
   rule(13,H-17,W-13,H-17);txt(13,H-11,'LAST PIECE    /    A paper repair for a missing piece',8,2,muted);
   txt(W-52,H-11,'1 OF 1    /    '+paper.toUpperCase(),8,2,muted);
+  return {W,H,items};
+}
+// Draw the exact print sheet onto a 2D context. (x0,y0) is in canvas pixels, scale is pixels per mm.
+function drawSheetCanvas(ctx,patch,gap,mm,paper,unit,x0,y0,scale){
+  const {W,H,items}=sheetItems(mm,gap,paper,unit);
+  ctx.save();ctx.translate(x0,y0);ctx.scale(scale,scale);
+  ctx.textBaseline='alphabetic';ctx.textAlign='left';ctx.lineJoin='round';
+  for(const it of items){
+    if(it.k==='rect'){ctx.fillStyle=it.fill;ctx.fillRect(it.x,it.y,it.w,it.h)}
+    else if(it.k==='text'){
+      const px=it.size*25.4/72;
+      ctx.font=(it.font===1?'':'bold ')+px.toFixed(3)+'px '+(it.font===3?'"Times New Roman",Times,serif':'Helvetica,Arial,sans-serif');
+      ctx.fillStyle=it.color;ctx.fillText(it.s,it.x,it.y);
+    }else if(it.k==='line'){
+      ctx.strokeStyle=it.stroke;ctx.lineWidth=Math.max(it.width,.35/scale);
+      ctx.beginPath();ctx.moveTo(it.x1,it.y1);ctx.lineTo(it.x2,it.y2);ctx.stroke();
+    }else if(it.k==='patch'){
+      if(!it.outline&&patch)ctx.drawImage(patch,it.x,it.y,it.w,it.h);
+      ctx.strokeStyle=it.stroke;ctx.lineWidth=Math.max(it.width,.3/scale);ctx.beginPath();
+      for(const poly of it.paths){
+        for(let i=0;i<poly.length;i++){
+          const u=it.x+(poly[i][0]-it.gx)*it.w/gap.w,v=it.y+(poly[i][1]-it.gy)*it.h/gap.h;
+          if(i)ctx.lineTo(u,v);else ctx.moveTo(u,v);
+        }
+        ctx.closePath();
+      }
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+  return [W*scale,H*scale];
+}
+// A single-page PDF. All layout lengths are in millimeters until the final conversion.
+// Both the print outline and its cutting template share the traced vector boundaries.
+function printSheet(patch,gap,mm,paper,unit=1){
+  const {W,H,items}=sheetItems(mm,gap,paper,unit),pt=72/25.4;
+  const out=[],f=n=>(n*pt).toFixed(4),y=v=>f(H-v);
+  for(const it of items){
+    if(it.k==='rect')out.push(pdfColor(it.fill)+' rg '+f(it.x)+' '+y(it.y+it.h)+' '+f(it.w)+' '+f(it.h)+' re f');
+    else if(it.k==='text')out.push('BT /F'+it.font+' '+it.size+' Tf '+pdfColor(it.color)+' rg '+f(it.x)+' '+y(it.y)+' Td ('+it.s.replace(/[()\\]/g,a=>'\\'+a)+') Tj ET');
+    else if(it.k==='line')out.push(pdfColor(it.stroke)+' RG '+f(it.width)+' w '+f(it.x1)+' '+y(it.y1)+' m '+f(it.x2)+' '+y(it.y2)+' l S');
+    else if(it.k==='patch'){
+      if(!it.outline)out.push('q '+f(it.w)+' 0 0 '+f(it.h)+' '+f(it.x)+' '+y(it.y+it.h)+' cm /Art Do Q');
+      out.push(pdfColor(it.stroke)+' RG '+f(it.width)+' w 1 j');
+      for(const poly of it.paths){
+        for(let i=0;i<poly.length;i++)out.push(f(it.x+(poly[i][0]-it.gx)*it.w/gap.w)+' '+y(it.y+(poly[i][1]-it.gy)*it.h/gap.h)+(i?' l':' m'));
+        out.push('h S');
+      }
+    }
+  }
   const flat=makeCanvas(patch.width,patch.height),g=flat.getContext('2d');
   g.fillStyle='white';g.fillRect(0,0,flat.width,flat.height);g.drawImage(patch,0,0);
   const raw=atob(flat.toDataURL('image/jpeg',.98).split(',')[1]),bytes=Uint8Array.from(raw,ch=>ch.charCodeAt(0));
-  const items=[],offsets=[0],encoder=new TextEncoder();let size=0;
-  function write(s){const data=typeof s==='string'?encoder.encode(s):s;items.push(data);size+=data.length}
+  const chunks=[],offsets=[0],encoder=new TextEncoder();let size=0;
+  function write(s){const data=typeof s==='string'?encoder.encode(s):s;chunks.push(data);size+=data.length}
   function obj(n,s,stream){
     offsets[n]=size;write(n+' 0 obj\n'+s);
     if(stream){write('\nstream\n');write(stream);write('\nendstream')}
@@ -112,5 +156,5 @@ function printSheet(patch,gap,mm,paper,unit=1){
   const start=size;write('xref\n0 9\n0000000000 65535 f \n');
   for(const v of offsets.slice(1))write(String(v).padStart(10,'0')+' 00000 n \n');
   write('trailer\n<< /Size 9 /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF');
-  return new Blob(items,{type:'application/pdf'});
+  return new Blob(chunks,{type:'application/pdf'});
 }

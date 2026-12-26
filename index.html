@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf7ef">
   <meta name="description" content="Missing a jigsaw piece? Trace the gap, recover the picture from the box and print a replacement to size. Your photos stay on your device.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Last Piece — Jigsaw repair studio">
+  <meta property="og:description" content="Trace a missing jigsaw piece, match the box art and print a replacement to size. Or give it a gold finish and unlock the night train.">
+  <meta property="og:url" content="https://adam1234oss.github.io/last-piece/">
+  <meta property="og:image" content="https://adam1234oss.github.io/last-piece/social.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Last Piece — Jigsaw repair studio">
+  <meta name="twitter:description" content="Trace the gap, match the box art, print a replacement to size. Photos never leave your device.">
+  <meta name="twitter:image" content="https://adam1234oss.github.io/last-piece/social.png">
   <title>Last Piece — Jigsaw repair studio</title>
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="style.css">
@@ -47,6 +56,7 @@
         <button class="primary" id="start"><svg><use href="#i-photo"/></svg>Use my photo</button>
         <button class="textBtn" id="demo"><svg><use href="#i-play"/></svg>Try the sample</button>
       </div>
+      <p class="dropHint">Or drop a photo anywhere, or paste with ⌘V</p>
     </div>
     <div class="display">
       <button class="board" id="board" aria-label="Fit the piece to start the train" aria-pressed="false" disabled>
@@ -99,6 +109,13 @@
         <div id="compare" hidden>
           <button class="mini" id="before"><svg><use href="#i-eye"/></svg>Show gap</button>
           <button class="mini" id="replay"><svg><use href="#i-replay"/></svg>Replay fit</button>
+        </div>
+      </div>
+      <div class="pviews" id="printViews" hidden>
+        <div class="segments" role="group" aria-label="Preview style">
+          <button data-pview="cut" aria-pressed="true">Piece</button>
+          <button data-pview="sheet" aria-pressed="false">Print sheet</button>
+          <button data-pview="inplace" aria-pressed="false">In place</button>
         </div>
       </div>
       <div class="surface" id="surface">
@@ -185,14 +202,20 @@
     </aside>
   </div>
 </main>
-<footer class="wrap"><span>Last Piece &nbsp; · &nbsp; A jigsaw repair studio</span><span><svg><use href="#i-lock"/></svg>Works offline &nbsp; · &nbsp; No photo uploads</span></footer>
+<footer class="wrap"><span>Last Piece &nbsp; · &nbsp; A jigsaw repair studio</span><span class="footLinks"><a href="https://github.com/adam1234oss/last-piece" target="_blank" rel="noopener">Source on GitHub</a><i aria-hidden="true">·</i><svg><use href="#i-lock"/></svg>Works offline &nbsp; · &nbsp; No photo uploads</span></footer>
 <input type="file" id="photoFile" accept="image/*" hidden><input type="file" id="lidFile" accept="image/*" hidden>
 <dialog id="post" aria-labelledby="postTitle">
   <button class="x" aria-label="Close" data-close><svg><use href="#i-close"/></svg></button>
   <div class="eyebrow" id="postTitle"><span></span>Playable postcard</div>
   <div id="cardPreview"></div>
-  <label for="cardNote">Your note</label>
-  <input type="text" id="cardNote" maxlength="110" value="My favorite part was doing this with you." autocomplete="off">
+  <label for="cardGreeting">Greeting</label>
+  <input type="text" id="cardGreeting" maxlength="48" value="I saved you the last piece." autocomplete="off">
+  <div class="postRow">
+    <div><label for="cardNote">Your note</label>
+      <input type="text" id="cardNote" maxlength="110" value="My favorite part was doing this with you." autocomplete="off"></div>
+    <div><label for="cardFrom">From <span class="opt">(optional)</span></label>
+      <input type="text" id="cardFrom" maxlength="32" placeholder="Your name" autocomplete="off"></div>
+  </div>
   <div class="cardActions">
     <button class="textBtn" id="playCard"><svg><use href="#i-play"/></svg>Preview</button>
     <button class="primary" id="saveCard"><svg><use href="#i-download"/></svg>Save postcard</button>
@@ -207,11 +230,12 @@
     <li><b>Get the same view on the box.</b> Photograph the matching area in the same orientation. Crop away text and borders. Include enough landmarks for a match.</li>
     <li><b>Use a real ruler.</b> Measure the full horizontal span of the hole, including tabs. The app needs that measurement for print scale.</li>
   </ol>
-  <p class="fine">Try a single enclosed gap. If the box art differs or the photo is tilted, check the fit by eye. Your photos are processed locally and leave the editor when you reload.</p>
+  <p class="fine">On a computer you can also drop a photo onto the page or paste it with ⌘V (Ctrl+V). On the Artwork step a dropped photo is used as your box picture. Try a single enclosed gap. Your photos are processed locally and leave the editor when you reload.</p>
   <button class="primary wide" data-close>Got it</button>
 </dialog>
 <dialog id="confirm"><h2>Start over?</h2><p>Your current outline and photo edits will be cleared. Your original photos and saved files stay where they are.</p><div class="actions"><button class="primary" id="restart">Start over</button><button class="textBtn" data-close>Keep editing</button></div></dialog>
 <div id="toast" role="status" hidden></div>
+<div id="dropVeil" hidden aria-hidden="true"><div><svg><use href="#i-photo"/></svg><strong id="dropTitle">Drop your puzzle photo</strong><span>Processed only here on your device</span></div></div>
 <script src="assets/crossing.js"></script><script src="board.js"></script>
 <script src="shape.js"></script><script src="match.js"></script><script src="print.js"></script><script src="crossing.js"></script><script src="player.js"></script><script src="postcard.js"></script><script src="app.js"></script>
 </body>

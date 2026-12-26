@@ -27,12 +27,16 @@ const work=$('work'),ctx=work.getContext('2d');
 const originalText=$('artMsg').textContent;
 let step=0,photo,pixels,bits,gap,seed,usesSample,historyStack=[],brush='pick';
 let lid,match,firstMatch,gold=false,overlay=false,reveal=false,pinMode=0,points=[],patch;
-let pan=false,zoom=1,ox=0,oy=0,s=1,left=0,topY=0,cw,ch,ratio;
+let pan=false,zoom=1,ox=0,oy=0,s=1,left=0,topY=0,cw,ch,ratio,printView='cut';
 let drag=null,hover=null,cross=null,animation=null,clockStart=0,job=0,liveWorker;
 const canMove=()=>step===2&&match&&!pinMode&&!gold;
 function resetView(){zoom=1;ox=oy=0;pan=false;cross=hover=null;press($('pan'),false)}
 function mainSource(){return pinMode===2?lid:photo}
 function limitPan(){
+  if(step===3){
+    const mx=Math.max(0,(zoom-1)*cw*.45+50),my=Math.max(0,(zoom-1)*ch*.45+50);
+    ox=clamp(ox,-mx,mx);oy=clamp(oy,-my,my);return;
+  }
   const ref=mainSource();
   if(!ref)return;
   const base=Math.min((cw-26)/ref.width,(ch-10)/ref.height)*zoom;
@@ -40,7 +44,7 @@ function limitPan(){
   ox=clamp(ox,-dx,dx);oy=clamp(oy,-dy,dy);
 }
 function zoomBy(d,x=cw/2,y=ch/2){
-  if(step===3)return;
+  if(step===3&&printView==='cut')return;
   const nz=clamp(zoom*d,1,9);
   ox=x-cw/2-(x-cw/2-ox)*nz/zoom;oy=y-ch/2-(y-ch/2-oy)*nz/zoom;
   zoom=nz;limitPan();paint();
@@ -68,6 +72,43 @@ function measure(){
 }
 function paintPrint(){
   if(!patch)return;
+  if(printView==='sheet'){
+    const {mm,good}=measure(),unit=Number($('unit').value),paper=$('paper').value;
+    const [pw,ph]=paper==='A4'?[210,297]:[215.9,279.4];
+    say('caption',paper+' sheet · live preview');say('stageTip','Sheet preview · zoom in to read labels');
+    say('zoom',Math.round(zoom*100)+'%');
+    $('in').disabled=zoom>=9;$('out').disabled=zoom<=1;$('pan').disabled=zoom<=1;
+    work.style.cursor=pan?'grab':zoom>1?'grab':'default';
+    if(!good){
+      ctx.fillStyle='#4f605d';ctx.font='600 15px DM, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('Enter the measured gap width to see your sheet.',cw/2,ch/2);return;
+    }
+    const k=Math.min((cw-48)/pw,(ch-40)/ph)*zoom;
+    const x=cw/2-pw*k/2+ox,y=ch/2-ph*k/2+oy;
+    ctx.save();ctx.shadowColor='#2d211238';ctx.shadowBlur=18;ctx.shadowOffsetY=8;
+    ctx.fillStyle='#fff';ctx.fillRect(x,y,pw*k,ph*k);ctx.restore();
+    drawSheetCanvas(ctx,patch,gap,mm,paper,unit,x,y,k);
+    return;
+  }
+  if(printView==='inplace'){
+    const k=Math.min((cw-44)/photo.width,(ch-44)/photo.height)*zoom;
+    const x=(cw-photo.width*k)/2+ox,y=(ch-photo.height*k)/2+oy;
+    say('caption',(usesSample?'Sample puzzle':'Puzzle photo')+(reveal?' · gap':' · piece in place'));
+    say('stageTip','Compare the repair with Show gap');
+    say('zoom',Math.round(zoom*100)+'%');
+    $('in').disabled=zoom>=9;$('out').disabled=zoom<=1;$('pan').disabled=zoom<=1;
+    work.style.cursor=pan?'grab':zoom>1?'grab':'default';
+    ctx.save();ctx.shadowColor='#46281430';ctx.shadowOffsetY=4;ctx.shadowBlur=12;
+    ctx.fillStyle='#fff9ea';ctx.fillRect(x,y,photo.width*k,photo.height*k);ctx.drawImage(photo,x,y,photo.width*k,photo.height*k);ctx.restore();
+    if(!reveal){
+      ctx.save();ctx.translate(x,y);ctx.scale(k,k);ctx.imageSmoothingQuality='high';
+      ctx.drawImage(patch,gap.x,gap.y,gap.w,gap.h);
+      ctx.lineWidth=1.1/k;ctx.strokeStyle='rgba(30,22,12,.42)';ctx.stroke(gap.path,'evenodd');
+      ctx.restore();
+    }
+    return;
+  }
+  say('zoom','100%');$('in').disabled=$('out').disabled=$('pan').disabled=true;work.style.cursor='default';
   const k=Math.min((cw-84)/patch.width,(ch-75)/patch.height),w=k*patch.width,h=k*patch.height;
   const x=(cw-w)/2,y=(ch-h)/2+22,v=y-26;
   ctx.save();ctx.shadowColor='#30210e3b';ctx.shadowOffsetY=8*ratio;ctx.shadowBlur=13*ratio;
@@ -213,7 +254,7 @@ for(const id of ['edge','tol']){
 $('size').oninput=updateRange;
 all('[data-brush]').forEach(el=>el.onclick=()=>setTool(el.dataset.brush));
 function initPhoto(canvas,demo=false){
-  $('cardNote').value=$('cardNote').defaultValue;
+  $('cardNote').value=$('cardNote').defaultValue;$('cardGreeting').value=$('cardGreeting').defaultValue;$('cardFrom').value='';
   clearArt();photo=canvas;pixels=readImage(photo);usesSample=demo;
   gap=bits=seed=null;historyStack=[];$('edge').value=demo?2:1;$('tol').value=52;
   widthMM=demo?38:NaN;
@@ -225,9 +266,11 @@ function go(n){
   if(!photo||n===2&&!gap||n===3&&(!gap||!match||!coversGap(lid,gap,match)))return;
   if(liveWorker||!$('busy').hidden)clearArt();
   else if(n!==step)job++; // Invalidate pending photo decodes without clearing a finished match.
-  step=n;pinMode=0;drag=null;stopMotion();resetView();
+  step=n;pinMode=0;drag=null;stopMotion();resetView();printView='cut';
+  all('[data-pview]').forEach(b=>press(b,b.dataset.pview==='cut'));
+  $('before').innerHTML=icon('eye')+'Show gap';
   show('shapePanel',n===1);show('artPanel',n===2);show('pinPanel',false);show('printPanel',n===3);
-  show('zoomTools',n!==3);show('compare',n===2&&!!match);show('stageTip',n!==3);work.style.cursor=n===3?'default':'crosshair';
+  show('printViews',n===3);show('zoomTools',n!==3);show('compare',n===2&&!!match);show('replay',n===2);show('stageTip',n!==3);work.style.cursor=n===3?'default':'crosshair';
   work.tabIndex=n===3?-1:0;
   for(const el of all('[data-step]')){if(+el.dataset.step===n)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current')}
   say('caption',n===3?'Cut preview · enlarged':(usesSample?'Sample puzzle':'Puzzle photo'));
@@ -245,7 +288,8 @@ on('start',()=>$('photoFile').click());on('replace',()=>$('photoFile').click());
 function askExit(){if(step&& !usesSample)$('confirm').showModal();else restart()}
 on('home',askExit);on('exit',askExit);on('restart',restart);
 function restart(){
-  $('cardNote').value=$('cardNote').defaultValue;
+  $('cardNote').value=$('cardNote').defaultValue;$('cardGreeting').value=$('cardGreeting').defaultValue;$('cardFrom').value='';
+  printView='cut';show('printViews',false);show('dropVeil',false);
   $('confirm').close();clearArt();step=0;bits=gap=photo=pixels=seed=null;historyStack=[];
   $('thumb').getContext('2d').clearRect(0,0,120,82);
   ctx.clearRect(0,0,work.width,work.height);show('studio',false);show('exit',false);show('landing');document.body.classList.remove('editing');
@@ -393,6 +437,13 @@ function printControls(){
   }else note('printNote',(usesSample?'Sample size · ':'')+sizeLabel(mm,h,unit)+'  ·  Three sizes + outline');
   paint();
 }
+all('[data-pview]').forEach(el=>el.onclick=()=>{
+  printView=el.dataset.pview;reveal=false;zoom=1;ox=oy=0;pan=false;press($('pan'),false);
+  all('[data-pview]').forEach(b=>press(b,b.dataset.pview===printView));
+  show('compare',printView==='inplace');show('replay',false);show('zoomTools',printView!=='cut');
+  show('stageTip',printView!=='cut');
+  $('before').innerHTML=icon('eye')+'Show gap';paint();
+});
 $('length').oninput=()=>{
   widthMM=$('length').valueAsNumber*Number($('unit').value);
   printControls();
@@ -401,6 +452,7 @@ $('unit').onchange=()=>{
   if(Number.isFinite(widthMM))$('length').value=Number((widthMM/Number($('unit').value)).toFixed(4));
   printControls();
 };
+$('paper').onchange=printControls;
 on('pdf',()=>{
   const {mm,good}=measure();if(!good)return;
   const file=printSheet(patch,gap,mm,$('paper').value,Number($('unit').value));
@@ -428,9 +480,9 @@ function selectAt(p){
   }
 }
 work.addEventListener('pointerdown',e=>{
-  if(!e.isPrimary||step===3||e.button!==0)return;
+  if(!e.isPrimary||step===3&&printView==='cut'||e.button!==0)return;
   const p=coord(e);cross=null;
-  const mode=pan||e.shiftKey?'pan':pinMode?'pin':step===1?brush:canMove()?'move':'none';
+  const mode=step===3||pan||e.shiftKey?'pan':pinMode?'pin':step===1?brush:canMove()?'move':'none';
   if(mode==='none'||mode!=='pan'&&!inside(p))return;
   work.setPointerCapture(e.pointerId);
   drag={mode,x:e.clientX,y:e.clientY,p,idx:e.pointerId};
@@ -457,7 +509,7 @@ work.onpointerleave=()=>{if(!drag){hover=null;paint()}};
 on('in',()=>zoomBy(1.4));on('out',()=>zoomBy(1/1.4));
 on('fit',()=>{resetView();paint()});on('pan',()=>{pan=!pan;press($('pan'),pan);paint()});
 work.addEventListener('wheel',e=>{
-  if(step===3||!e.ctrlKey&&!e.metaKey)return;
+  if(step===3&&printView==='cut'||!e.ctrlKey&&!e.metaKey)return;
   e.preventDefault();const b=work.getBoundingClientRect();zoomBy(Math.exp(-e.deltaY/150),e.clientX-b.left,e.clientY-b.top);
 },{passive:false});
 work.addEventListener('keydown',e=>{
@@ -476,19 +528,64 @@ work.addEventListener('keydown',e=>{
 
 let card,cardData;
 function writtenNote(){return $('cardNote').value.trim()||$('cardNote').defaultValue}
+function writtenGreeting(){return $('cardGreeting').value.trim()||$('cardGreeting').defaultValue}
+function writtenFrom(){return $('cardFrom').value.trim()}
+function syncCard(){
+  if(!cardData)return;
+  cardData.note=writtenNote();cardData.greeting=writtenGreeting();cardData.from=writtenFrom();
+  card?.update(cardData.note,cardData.greeting,cardData.from);
+}
 on('makeCard',()=>{
   if(step!==3||!patch)return;
   const example=usesSample&&Math.hypot(gap.cx-791.5,gap.cy-489.5)<7&&Math.abs(gap.w-275)<12&&Math.abs(gap.h-257)<12;
-  cardData=postcardData(photo,gap,patch,example,gold,writtenNote());
+  cardData=postcardData(photo,gap,patch,example,gold,writtenNote(),writtenGreeting(),writtenFrom());
   $('cardPreview').innerHTML=cardFace;
   $('post').showModal();
   card=playPostcard($('cardPreview'),cardData,example?railway:null,example?sample:null);
 });
-$('cardNote').oninput=()=>card?.update(writtenNote());
+$('cardNote').oninput=syncCard;$('cardGreeting').oninput=syncCard;$('cardFrom').oninput=syncCard;
 on('playCard',()=>card?.play());
 on('saveCard',()=>{
   if(!cardData)return;
-  card.update(writtenNote());
+  syncCard();
   saveBlob(postcardFile(cardData),'Last-Piece-Postcard.html');
 });
 $('post').onclose=()=>{card?.stop();card=cardData=null;$('cardPreview').replaceChildren()};
+
+// Desktop convenience: drop or paste a picture without opening a file picker.
+function receiveImageFile(file){
+  if(!file)return;
+  if(file.type==='image/svg+xml'){toast('Choose a JPG, PNG or WebP photo rather than an SVG.');return}
+  const isBox=!!(photo&&step===2&&!pinMode),run=job;
+  loadPhoto(file).then(img=>{
+    if(run!==job)return;
+    if(isBox)startMatch(img);
+    else initPhoto(img);
+    toast(isBox?'Box photo added. Check the match.':'Puzzle photo added. Tap inside the gap.');
+  }).catch(err=>toast(err.message));
+}
+let dragDepth=0;
+const carriesFiles=e=>[...(e.dataTransfer?.types||[])].includes('Files');
+window.addEventListener('dragenter',e=>{
+  if(!carriesFiles(e))return;
+  e.preventDefault();dragDepth++;
+  say('dropTitle',photo&&step===2&&!pinMode?'Drop your box photo':'Drop your puzzle photo');show('dropVeil');
+});
+window.addEventListener('dragover',e=>{
+  if(!carriesFiles(e))return;
+  e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='copy';
+});
+window.addEventListener('dragleave',()=>{dragDepth=Math.max(0,dragDepth-1);if(!dragDepth)show('dropVeil',false)});
+window.addEventListener('drop',e=>{
+  e.preventDefault();dragDepth=0;show('dropVeil',false);
+  receiveImageFile(e.dataTransfer?.files?.[0]);
+});
+document.addEventListener('paste',e=>{
+  const t=e.target;
+  if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;
+  if(document.querySelector('dialog[open]'))return;
+  const item=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));
+  if(!item)return;
+  const file=item.getAsFile();if(!file)return;
+  e.preventDefault();receiveImageFile(file);
+});
