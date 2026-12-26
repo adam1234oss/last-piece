@@ -59,10 +59,12 @@ function markPoint(p,label){
   ctx.beginPath();ctx.arc(x,py,12,0,Math.PI*2);ctx.fill();ctx.stroke();
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='white';ctx.font='bold 14px DM, sans-serif';ctx.fillText(label,x,py);ctx.restore();
 }
+// The field may show a rounded conversion. Keep the physical width exact.
+let widthMM=NaN;
 function measure(){
-  const value=Number($('length').value)*Number($('unit').value),h=value*gap.h/gap.w;
-  const good=Number.isFinite(h)&&value>=3&&h>=3&&Math.max(value,h)<=78;
-  return {mm:value,h,good};
+  const h=widthMM*gap.h/gap.w;
+  const good=Number.isFinite(h)&&widthMM>=3&&h>=3&&Math.max(widthMM,h)<=78;
+  return {mm:widthMM,h,good};
 }
 function paintPrint(){
   if(!patch)return;
@@ -214,7 +216,8 @@ function initPhoto(canvas,demo=false){
   $('cardNote').value=$('cardNote').defaultValue;
   clearArt();photo=canvas;pixels=readImage(photo);usesSample=demo;
   gap=bits=seed=null;historyStack=[];$('edge').value=demo?2:1;$('tol').value=52;
-  $('length').value=demo?'38':'';$('unit').value='1';$('unit').dataset.last='1';
+  widthMM=demo?38:NaN;
+  $('length').value=demo?widthMM:'';$('unit').value='1';
   $('cover').querySelector('span').textContent=demo?'Match sample box':'Choose box photo';
   show('landing',false);show('studio');show('exit');document.body.classList.add('editing');updateRange();go(1);
 }
@@ -381,22 +384,26 @@ on('pinNext',()=>{
 on('pinUndo',()=>{if(points.length>(pinMode===1?0:2))points.pop();pinControls()});
 on('cancelPins',()=>go(2));
 function printControls(){
-  const {mm,h,good}=measure();
+  const {mm,h,good}=measure(),unit=Number($('unit').value);
   $('pdf').disabled=!good;
   if(!$('length').value)note('printNote','Enter the measured width to size the PDF.');
-  else if(!good)note('printNote','Each side must be between 3 and 78 mm. For a larger repair, save the PNG and size it separately.',true);
-  else note('printNote',(usesSample?'Sample size · ':'')+mm.toFixed(1)+' × '+h.toFixed(1)+' mm  ·  Three sizes + outline');
+  else if(!good){
+    const range=unit===1?'between 3 and 78 mm':'about 0.12 to 3.07 in';
+    note('printNote','Each side must be '+range+'. For a larger repair, save the PNG and size it separately.',true);
+  }else note('printNote',(usesSample?'Sample size · ':'')+sizeLabel(mm,h,unit)+'  ·  Three sizes + outline');
   paint();
 }
-$('length').oninput=printControls;
-$('unit').onchange=e=>{
-  const target=e.target,mm=Number($('length').value)*+target.dataset.last;
-  if(mm)$('length').value=Number((mm/Number(target.value)).toFixed(4));
-  target.dataset.last=target.value;printControls();
+$('length').oninput=()=>{
+  widthMM=$('length').valueAsNumber*Number($('unit').value);
+  printControls();
+};
+$('unit').onchange=()=>{
+  if(Number.isFinite(widthMM))$('length').value=Number((widthMM/Number($('unit').value)).toFixed(4));
+  printControls();
 };
 on('pdf',()=>{
   const {mm,good}=measure();if(!good)return;
-  const file=printSheet(patch,gap,mm,$('paper').value);
+  const file=printSheet(patch,gap,mm,$('paper').value,Number($('unit').value));
   saveBlob(file,'Last-Piece-'+$('paper').value+'.pdf');
   toast('Print at actual size. Check the 50 mm bar first.');
 });

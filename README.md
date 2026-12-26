@@ -17,7 +17,7 @@ To work through a repair, choose **Try the sample**, tap the missing piece, choo
 1. Slip plain contrasting paper under one enclosed gap. Photograph it from directly above with two or three pieces visible on each side. Keep your phone parallel to the table.
 2. Choose **Use my photo**. Tap inside the hole. Check every tab. Adjust color tolerance and edge size, or use Add and Erase. Zoom in for detail.
 3. Photograph the corresponding part of the lid or poster. Keep it upright and include the area around the gap. Choose **Choose box photo**. Drag, resize or turn the recovered image. If necessary, select **Align with two points** and mark the same two landmarks in order on each picture.
-4. Measure the horizontal width across the entire gap, including tabs. Enter that width in millimeters or inches. Choose Letter or A4. The sheet accepts dimensions from 3 to 78 mm per side.
+4. Measure the horizontal width across the entire gap, including tabs. Enter that width in millimeters or inches. Choose Letter or A4. Each side can measure 3 to 78 mm (about 0.12 to 3.07 in). Changing the unit updates the summary and sheet labels while preserving the measured size.
 5. Print the PDF at **100% / actual size**. Verify the printed 50 mm ruler. Test the outline first, then pick the best of the measured, 2% smaller and 2% larger patches. Glue the paper to card of matching thickness and trim it once dry.
 
 The PNG is a transparent image for editing. Use the PDF to preserve the measured paper size.

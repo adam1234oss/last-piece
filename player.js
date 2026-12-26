@@ -104,14 +104,17 @@ function mountRailway(scene,element){
     if(!e.isPrimary||e.button!==0||held)return;
     const p=point(e),pos=transition?.point||scene.position(t);
     if(Math.abs(p.x-pos.x)>206||Math.abs(p.y-pos.y)>205)return;
-    held={id:e.pointerId,p,point:{...pos},pos:{...pos},moved:false,fit:fit()};
+    held={id:e.pointerId,p,clientX:e.clientX,clientY:e.clientY,point:{...pos},pos:{...pos},moved:false};
     board.setPointerCapture(e.pointerId);board.classList.add('held');
   };
   board.onpointermove=e=>{
     if(!held||held.id!==e.pointerId)return;
-    const p=point(e),dx=p.x-held.p.x,dy=p.y-held.p.y;
-    if(!held.moved&&Math.hypot(dx,dy)<12)return;
+    // Allow the same finger drift on a phone and a large print. Test the
+    // gesture in screen pixels before moving the piece in artwork coordinates.
+    const threshold=e.pointerType==='touch'?8:5;
+    if(!held.moved&&Math.hypot(e.clientX-held.clientX,e.clientY-held.clientY)<threshold)return;
     held.moved=true;
+    const p=point(e),dx=p.x-held.p.x,dy=p.y-held.p.y;
     const x=Math.max(65,Math.min(1470,held.pos.x+dx)),y=Math.max(70,Math.min(973,held.pos.y+dy));
     const a=Math.min(1,Math.hypot(x-790,y-490)/250);
     held.point={x,y,lift:.22+.78*a,r:.18*a,k:1+.14*a};

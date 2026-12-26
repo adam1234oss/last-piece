@@ -40,11 +40,16 @@ function saveBlob(blob,name){
   const url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
+// Display units affect labels only. All page geometry stays in millimeters.
+function sizeLabel(w,h,unit,separator=' × '){
+  const digits=unit===1?1:3;
+  return (w/unit).toFixed(digits)+separator+(h/unit).toFixed(digits)+(unit===1?' mm':' in');
+}
 // A single-page PDF. All layout lengths are in millimeters until the final conversion.
 // Both the print outline and its cutting template share the traced vector boundaries.
-function printSheet(patch,gap,mm,paper){
+function printSheet(patch,gap,mm,paper,unit=1){
   const [W,H]=paper==='A4'?[210,297]:[215.9,279.4],pt=72/25.4;
-  const out=[],f=n=>(n*pt).toFixed(4),y=v=>f(H-v),FMT=n=>Number(n).toFixed(1);
+  const out=[],f=n=>(n*pt).toFixed(4),y=v=>f(H-v);
   const ink='.08 .18 .19',red='.79 .22 .10',muted='.29 .35 .34',line='.74 .76 .73',fade='.97 .96 .93';
   function rect(x,v,w,h,rgb){out.push(rgb+' rg '+f(x)+' '+y(v+h)+' '+f(w)+' '+f(h)+' re f')}
   function txt(x,v,s,size=10,font=1,color=ink){
@@ -61,7 +66,7 @@ function printSheet(patch,gap,mm,paper){
     const x=13+ix*col,top=33+iy*row;
     const w=mm*factor,h=w*gap.h/gap.w,left=x+(col-w)/2,v=top+10+(row-11-h)/2;
     txt(x+3,top+6,label,9,2,ix+iy===0?red:ink);
-    txt(x+col-33,top+6,FMT(w)+' x '+FMT(h)+' mm',8.5,1,muted);
+    txt(x+col-33,top+6,sizeLabel(w,h,unit,' x '),8.5,1,muted);
     if(!outline)out.push('q '+f(w)+' 0 0 '+f(h)+' '+f(left)+' '+y(v+h)+' cm /Art Do Q');
     out.push((outline?ink:'.22 .22 .22')+' RG '+f(outline?.15:.085)+' w 1 j');
     for(const poly of gap.paths){
