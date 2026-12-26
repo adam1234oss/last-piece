@@ -43,11 +43,11 @@ Browser regression checks for Chrome via the DevTools Protocol live in the proje
 
 Physical printing and fit on a real puzzle still need a paper test on your own printer. Always verify the 50 mm calibration bar and try the paper outline before gluing card.
 
-## Credits & model notes
+## Credits
 
-- Sample illustration **Autumn Crossing**: original woodblock-style artwork generated for this project; the train, water, birds, leaves, night lighting and lanterns are animated in original Canvas 2D code.
-- Base application and railway animation: built with **GPT-6.3 Astra** (Codex).
-- Finishing-touch revamp (live print-sheet preview, in-place check, postcard stamp/greeting/signature, drag-and-drop and paste import, launch polish) and release packaging: built with **Kimi K3.2 Flash** for the Kimi Flash Challenge (`#KimiFlash`).
+- Sample illustration **Autumn Crossing**: original woodblock-style artwork with the train, water, birds, leaves, night lighting and lanterns animated in Canvas 2D.
+- Fonts: Fraunces and DM Sans (SIL Open Font License 1.1), bundled locally in `assets/`.
+- Made with **Kimi K3.2 Flash**.
 
 ## License
 
